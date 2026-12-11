@@ -1,5 +1,6 @@
-const names = ['奶牛猫', '小橘猫', '小白猫', '三花猫', '金渐层', '小小三花'];
+const names = ['糖糖', '圆圆', '墩墩', '安安', '康康', '欢欢'];
 const storageKey = 'christmas-kitten-runner';
+const scoring = 'stars-v1';
 const controls = {
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
   KeyW: 'jump', ArrowUp: 'jump', Space: 'jump', KeyS: 'duck', ArrowDown: 'duck'
@@ -11,8 +12,7 @@ function readProfile() {
     if (Array.isArray(saved?.ranks)) {
       return {
         nickname: typeof saved.nickname === 'string' ? saved.nickname.slice(0, 16) : '',
-        ranks: saved.ranks.filter(row => Number.isFinite(row?.score) && typeof row.name === 'string')
-          .slice(0, 5)
+        ranks: saved.scoring === scoring ? saved.ranks.filter(row => Number.isFinite(row?.score) && typeof row.name === 'string').slice(0, 5) : []
       };
     }
   } catch { /* A blocked or invalid storage entry never prevents play. */ }
@@ -28,6 +28,7 @@ export function createRunner(onMagic, onVisibility) {
   const nickname = get('runner-nickname');
   const score = get('runner-score');
   const starCount = get('runner-stars');
+  const speed = get('runner-speed');
   const status = get('runner-status');
   const start = get('runner-start');
   const magic = get('runner-magic');
@@ -59,7 +60,7 @@ export function createRunner(onMagic, onVisibility) {
   });
 
   function saveProfile() {
-    try { localStorage.setItem(storageKey, JSON.stringify(profile)); } catch { /* In-memory scores still work. */ }
+    try { localStorage.setItem(storageKey, JSON.stringify({ ...profile, scoring })); } catch { /* In-memory scores still work. */ }
   }
 
   function renderRanking() {
@@ -75,11 +76,12 @@ export function createRunner(onMagic, onVisibility) {
     }));
   }
 
-  function update({ points, stars }) {
+  function update({ points, stars, pace }) {
     if (!currentRun) return;
     Object.assign(currentRun, { points, stars });
     score.textContent = `${points} 分`;
-    starCount.textContent = `★ ${stars}`;
+    starCount.textContent = stars < 6 ? `★ ${stars} / 6` : '魔法已解锁';
+    speed.textContent = `${pace.toFixed(2)}×`;
     if (stars >= 6 && magic.hidden) {
       magic.hidden = false;
       status.textContent = '已集齐 6 颗星，可以继续跑或开启圣诞魔法。';
@@ -107,7 +109,12 @@ export function createRunner(onMagic, onVisibility) {
     start.hidden = false;
     start.textContent = '再跑一次';
     status.hidden = false;
-    status.textContent = `${reason === 'arch' ? '碰到花环了，下次试试下蹲。' : '碰到礼物盒了，下次试试跳跃或换道。'} 本次 ${result.points} 分。`;
+    const hints = {
+      arch: '碰到花环了，下次试试下蹲。',
+      train: '碰到车厢侧面了。提前换到坡道所在的跑道，就能跑上车顶。',
+      gift: '碰到礼物盒了，下次试试跳跃或换道。'
+    };
+    status.textContent = `${hints[reason]} 本次 ${result.points} 分。`;
     start.focus({ preventScroll: true });
   }
 
@@ -121,7 +128,7 @@ export function createRunner(onMagic, onVisibility) {
     start.hidden = false;
     start.disabled = false;
     start.textContent = '开始跑酷';
-    instructions.textContent = '选一只小猫，在三条跑道上收集星星。';
+    instructions.textContent = '选一只小猫，沿坡道跑上圣诞列车。每颗星星计 1 分。';
     renderRanking();
   }
 
@@ -147,9 +154,10 @@ export function createRunner(onMagic, onVisibility) {
       magic.hidden = true;
       ranking.hidden = true;
       start.hidden = true;
-      instructions.textContent = '四向滑动，或 W 跳、S 蹲、A/D 换道。集齐 6 星开启圣诞魔法。';
+      instructions.textContent = '四向滑动，或 W 跳、S 蹲、A/D 换道。列车可沿坡道登顶。';
       score.textContent = '0 分';
-      starCount.textContent = '★ 0';
+      starCount.textContent = '★ 0 / 6';
+      speed.textContent = '1.00×';
       course.focus({ preventScroll: true });
       world.start(selected);
     } catch {

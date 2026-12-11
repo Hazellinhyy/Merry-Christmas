@@ -89,7 +89,7 @@
       <form method="dialog"><button class="dialog-close" id="runner-close" aria-label="关闭跑酷">×</button></form>
       <header class="runner-header">
         <h2 id="runner-title">小猫跑酷</h2>
-        <p id="runner-instructions">选一只小猫，在三条跑道上收集星星。</p>
+        <p id="runner-instructions">选一只小猫，沿坡道跑上圣诞列车。每颗星星计 1 分。</p>
       </header>
       <div id="runner-setup" class="runner-setup">
         <label class="runner-nick">昵称 <input id="runner-nickname" maxlength="16" autocomplete="nickname" placeholder="小猫旅人"></label>
@@ -98,6 +98,7 @@
       <div id="runner-course" class="runner-course" tabindex="0" aria-label="3D 跑道，滑动或使用 WASD 控制" hidden>
         <div class="runner-hud">
           <span id="runner-score">0 分</span>
+          <span id="runner-speed" aria-label="跑速">1.00×</span>
           <span id="runner-stars">★ 0 / 6</span>
         </div>
         <div id="runner-view" aria-hidden="true"></div>

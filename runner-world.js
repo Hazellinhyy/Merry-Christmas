@@ -1,7 +1,23 @@
 import * as THREE from 'three';
 
 const laneWidth = 2.35;
-const startZ = -38;
+const startZ = -42;
+const trainHalf = 3.55;
+const rampLength = 5.1;
+const roofHeight = 1.17;
+const trainWidth = .87;
+const baseSpeed = 10.3;
+
+function runSpeed(distance) {
+  // The curve rises gently for new players and approaches 2.15× on long runs.
+  return baseSpeed * (1 + 1.15 * (1 - Math.exp(-distance / 310)));
+}
+
+function trainSurface(relativeZ) {
+  if (relativeZ < -trainHalf || relativeZ > trainHalf + rampLength) return 0;
+  if (relativeZ <= trainHalf) return roofHeight;
+  return roofHeight * (1 - (relativeZ - trainHalf) / rampLength);
+}
 const sphere = new THREE.SphereGeometry(1, 18, 12);
 const box = new THREE.BoxGeometry(1, 1, 1);
 const cone = new THREE.ConeGeometry(1, 1, 12);
@@ -143,6 +159,10 @@ export function createRunnerWorld(container, { onUpdate, onFinish }) {
   const lighterPine = material('#466f55');
   const wood = material('#624c3d');
   const red = material('#c64349');
+  const trainRed = material('#9d2638');
+  const evergreen = material('#235548');
+  const darkMetal = material('#2a3435');
+  const windowLight = new THREE.MeshStandardMaterial({ color: '#ffd890', emissive: '#e5a84f', emissiveIntensity: .65 });
   const gold = new THREE.MeshStandardMaterial({ color: '#ffcc65', emissive: '#a96b17', emissiveIntensity: .48, roughness: .34 });
   const star = starGeometry();
   mesh(scene, box, snow, [0, -.38, -23], [67, .48, 105]);
@@ -183,7 +203,9 @@ export function createRunnerWorld(container, { onUpdate, onFinish }) {
   let rows = 0;
   let lane = 0;
   let x = 0;
-  let jumpAge = -1;
+  let height = 0;
+  let verticalSpeed = 0;
+  let grounded = true;
   let duckUntil = 0;
   let stars = 0;
   let objects = [];
@@ -200,15 +222,61 @@ export function createRunnerWorld(container, { onUpdate, onFinish }) {
   }
   new ResizeObserver(resize).observe(container);
 
-  function add(group, laneIndex, z, kind) {
+  function add(group, laneIndex, z, kind, level = 0) {
     group.position.set(laneIndex * laneWidth, 0, z);
     scene.add(group);
-    objects.push({ group, kind });
+    objects.push({ group, kind, level });
+  }
+
+  function addStar(laneIndex, z, level = 0) {
+    const token = new THREE.Group();
+    mesh(token, star, gold, [0, .89 + level, 0], [.29, .29, .29]);
+    add(token, laneIndex, z, 'star', level);
+  }
+
+  function addTrain(laneIndex) {
+    const train = new THREE.Group();
+    const length = trainHalf * 2;
+    mesh(train, box, darkMetal, [0, .16, 0], [1.64, .22, length + .20]);
+    mesh(train, box, trainRed, [0, .61, 0], [1.72, .78, length]);
+    mesh(train, box, evergreen, [0, .41, 0], [1.76, .15, length]);
+    mesh(train, box, cream, [0, roofHeight - .08, 0], [1.89, .16, length + .08]);
+    for (const side of [-1, 1]) {
+      for (const z of [-2.57, -.87, .87, 2.57]) {
+        mesh(train, sphere, darkMetal, [side * .72, .18, z], [.16, .23, .23]);
+        mesh(train, box, gold, [side * .865, .71, z], [.056, .43, .76]);
+        mesh(train, box, windowLight, [side * .903, .72, z], [.027, .32, .63]);
+      }
+      mesh(train, box, evergreen, [side * .8, roofHeight + .01, 0], [.085, .055, length]);
+      mesh(train, sphere, windowLight, [side * .57, .62, -trainHalf - .034], [.13, .13, .07]);
+    }
+    mesh(train, star, gold, [0, .67, trainHalf + .055], [.23, .23, .23]);
+    const ramp = new THREE.Group();
+    ramp.position.set(0, roofHeight / 2 - .07, trainHalf + rampLength / 2);
+    ramp.rotation.x = Math.atan2(roofHeight, rampLength);
+    train.add(ramp);
+    const slope = Math.hypot(rampLength, roofHeight);
+    mesh(ramp, box, evergreen, [0, 0, 0], [1.74, .14, slope]);
+    for (let step = 0; step < 6; step++) {
+      mesh(ramp, box, line, [0, .076, slope * (step / 6 - .41)], [1.48, .024, .11]);
+    }
+    for (const side of [-1, 1]) mesh(ramp, box, gold, [side * .77, .087, 0], [.08, .043, slope]);
+    add(train, laneIndex, startZ, 'train');
+    for (const offset of [1.88, -.35, -2.42]) {
+      addStar(laneIndex, startZ + offset, roofHeight);
+    }
   }
 
   function spawnRow() {
-    const active = [-1, 1, 0, 1, -1, 0][rows % 6];
+    const trainRow = rows % 4 === 0;
+    const active = trainRow ? [0, -1, 1][Math.floor(rows / 4) % 3] : [-1, 1, 0, 1, -1, 0][rows % 6];
     const open = [-1, 0, 1].filter(index => index !== active);
+    if (trainRow) {
+      addTrain(active);
+      for (const laneIndex of open) addStar(laneIndex, startZ + 1.2);
+      rows++;
+      return;
+    }
     const type = rows % 3 === 1 ? 'arch' : 'gift';
     const obstacle = new THREE.Group();
     if (type === 'gift') {
@@ -226,16 +294,12 @@ export function createRunnerWorld(container, { onUpdate, onFinish }) {
     }
     add(obstacle, active, startZ, type);
 
-    for (const laneIndex of open) {
-      const token = new THREE.Group();
-      mesh(token, star, gold, [0, 1.01, 0], [.29, .29, .29]);
-      add(token, laneIndex, startZ + 1.2, 'star');
-    }
+    for (const laneIndex of open) addStar(laneIndex, startZ + 1.2);
     rows++;
   }
 
   function result() {
-    return { points: Math.floor(distance * 2) + 70 * stars, stars };
+    return { points: stars, stars, pace: runSpeed(distance) / baseSpeed };
   }
 
   function stop() {
@@ -249,19 +313,38 @@ export function createRunnerWorld(container, { onUpdate, onFinish }) {
     previous = now;
     const dt = Math.min(rawDelta, .05);
     time += dt;
-    const speed = 10.3 + Math.min(distance / 92, 5);
+    const speed = runSpeed(distance);
     distance += speed * dt;
     scoreUpdate += dt;
     if (distance >= spawnAt) {
       spawnRow();
-      spawnAt = distance + 19.5;
+      // Space rows farther apart as the run speeds up to keep swipes readable.
+      spawnAt = distance + Math.max(21, speed * 1.43);
     }
-    x = THREE.MathUtils.damp(x, lane * laneWidth, 15, dt);
-    let height = 0;
-    if (jumpAge >= 0) {
-      jumpAge += dt;
-      height = Math.sin(Math.PI * Math.min(jumpAge / .79, 1)) * 1.45;
-      if (jumpAge >= .79) jumpAge = -1;
+    x = THREE.MathUtils.damp(x, lane * laneWidth, 16, dt);
+    for (const object of objects) object.group.position.z += speed * dt;
+
+    const train = objects.find(({ group, kind }) => kind === 'train'
+      && Math.abs(x - group.position.x) < trainWidth && trainSurface(-group.position.z) > 0);
+    const platform = train ? trainSurface(-train.group.position.z) : 0;
+    const stepHeight = .30;
+    if (grounded && Math.abs(platform - height) <= stepHeight) {
+      height = platform;
+    } else {
+      grounded = false;
+      const previousHeight = height;
+      verticalSpeed -= 18 * dt;
+      height += verticalSpeed * dt;
+      if (verticalSpeed <= 0 && height <= platform && previousHeight >= platform - stepHeight) {
+        height = platform;
+        verticalSpeed = 0;
+        grounded = true;
+      }
+    }
+    if (train && height + stepHeight < platform) {
+      stop();
+      onFinish('train', result());
+      return;
     }
     const crouch = time < duckUntil;
     cat.pose(time, x, height, crouch);
@@ -270,21 +353,20 @@ export function createRunnerWorld(container, { onUpdate, onFinish }) {
 
     for (const object of objects) {
       const position = object.group.position;
-      position.z += speed * dt;
       const inReach = Math.abs(x - position.x) < .78 && Math.abs(position.z) < .68;
       if (object.kind === 'star') {
         object.group.rotation.y = time * 1.8;
-        if (inReach && height < 1.25 && !object.removed) {
+        if (inReach && height >= object.level - .23 && height < object.level + 1.25) {
           object.removed = true;
           stars++;
           onUpdate(result());
         }
-      } else if (inReach && (object.kind === 'arch' ? !crouch : height < .78)) {
+      } else if (object.kind !== 'train' && inReach && (object.kind === 'arch' ? !crouch : height < .78)) {
         stop();
         onFinish(object.kind, result());
         return;
       }
-      if (position.z > 8) object.removed = true;
+      if (position.z > (object.kind === 'train' ? 13 : 8)) object.removed = true;
       if (object.removed) scene.remove(object.group);
     }
     objects = objects.filter(object => !object.removed);
@@ -309,8 +391,8 @@ export function createRunnerWorld(container, { onUpdate, onFinish }) {
       }
       cat = createCat(index, red, cream, gold);
       scene.add(cat.root);
-      previous = time = distance = spawnAt = rows = lane = x = duckUntil = stars = scoreUpdate = 0;
-      jumpAge = -1;
+      previous = time = distance = spawnAt = rows = lane = x = duckUntil = stars = scoreUpdate = height = verticalSpeed = 0;
+      grounded = true;
       objects = [];
       running = true;
       resize();
@@ -320,14 +402,12 @@ export function createRunnerWorld(container, { onUpdate, onFinish }) {
       if (!running) return;
       if (action === 'left') lane = Math.max(-1, lane - 1);
       if (action === 'right') lane = Math.min(1, lane + 1);
-      if (action === 'jump' && jumpAge < 0) {
+      if (action === 'jump' && grounded) {
         duckUntil = 0;
-        jumpAge = 0;
+        grounded = false;
+        verticalSpeed = 7.4;
       }
-      if (action === 'duck') {
-        jumpAge = -1;
-        duckUntil = time + 1.04;
-      }
+      if (action === 'duck') duckUntil = time + 1.04;
     },
     stop,
     result
