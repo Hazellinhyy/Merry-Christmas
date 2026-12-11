@@ -171,7 +171,7 @@ function decorate(group, accents, gifts, compact, random) {
   return { gold, star };
 }
 
-export function createTree(container, { onLights, onUnavailable, reduced }) {
+export function createTree(container, { onUnavailable, reduced }) {
   const compact = matchMedia('(max-width: 650px), (pointer: coarse)').matches;
   const canvas = document.createElement('canvas');
   const attributes = { alpha: true, antialias: !compact };
@@ -246,16 +246,13 @@ export function createTree(container, { onLights, onUnavailable, reduced }) {
 
   let dirty = true;
   const invalidate = () => { dirty = true; };
-  const projected = new THREE.Vector3();
-  const world = new THREE.Vector3();
-
   canvas.setAttribute('aria-hidden', 'true');
   container.appendChild(canvas);
   let angle = 0;
   let targetAngle = 0;
   let zoom = 1;
   let targetZoom = 1;
-  let mode = 'warm';
+  let mode = 'off';
   let magic = null;
   let clock = 0;
   let spin = 0;
@@ -362,19 +359,7 @@ export function createTree(container, { onLights, onUnavailable, reduced }) {
   });
 
   function finishPointer(event) {
-    if (!pointers.delete(event.pointerId) || pointers.size || moved || event.type !== 'pointerup') return;
-    const rect = canvas.getBoundingClientRect();
-    for (const bulb of lightMeshes) {
-      bulb.getWorldPosition(world);
-      if (world.z < -0.04) continue;
-      projected.copy(world).project(camera);
-      const dx = rect.left + (projected.x + 1) * rect.width / 2 - event.clientX;
-      const dy = rect.top + (1 - projected.y) * rect.height / 2 - event.clientY;
-      if (Math.hypot(dx, dy) <= 10) {
-        onLights();
-        break;
-      }
-    }
+    pointers.delete(event.pointerId);
   }
 
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {

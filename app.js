@@ -1,6 +1,6 @@
 import { createMusic } from './music.js';
 import { createCatGreeting } from './cats.js';
-import { createPhotoMagic } from './photo-magic.js';
+import { createRunner } from './runner.js';
 
 const get = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -10,8 +10,7 @@ const snow = get('snowfall');
 const letter = get('letter');
 const live = get('status');
 const cats = createCatGreeting(reduced);
-const photoMagic = createPhotoMagic(reduced);
-let lightMode = 'warm';
+let lightsOn = false;
 let tree;
 
 function sprinkle(container, count, snowfall) {
@@ -39,6 +38,7 @@ sprinkle(document.querySelector('.sky'), compact ? 55 : 105, false);
 sprinkle(snow, compact ? 25 : 43, true);
 
 const poster = document.querySelector('.tree-poster');
+const litPoster = document.querySelector('.tree-poster-lit');
 const catImage = get('cats-button').querySelector('img');
 const loadingMessage = get('stage-loading');
 
@@ -81,6 +81,8 @@ function revealScene() {
   }
 }
 
+loadSceneImage(litPoster).then(ready => { litPoster.hidden = !ready; });
+
 loadSceneImage(catImage).then(ready => {
   catsReady = ready;
   catsFinished = true;
@@ -93,44 +95,25 @@ loadSceneImage(poster).then(ready => {
   revealScene();
 });
 
-function setLights(mode) {
-  lightMode = mode;
-  tree?.setLights(mode);
-  stage.classList.toggle('lights-off', mode === 'off');
-  get('lights').setAttribute('aria-pressed', String(mode !== 'off'));
-  live.textContent = { off: '彩灯已关闭', warm: '暖金彩灯已点亮', color: '已切换为彩色灯光' }[mode];
+function setLights(enabled) {
+  lightsOn = enabled;
+  tree?.setLights(enabled ? 'warm' : 'off');
+  stage.classList.toggle('lights-off', !enabled);
 }
-get('lights').addEventListener('click', () => {
-  if (magicFrame) endMagic(false);
-  setLights(lightMode === 'off' ? 'warm' : 'off');
-});
 
 function setSnow(enabled) {
   snow.hidden = !enabled;
-  photoMagic.setSnow(enabled);
-  get('snow').setAttribute('aria-pressed', String(enabled));
 }
-get('snow').addEventListener('click', () => {
-  if (magicFrame) endMagic(false);
-  setSnow(snow.hidden);
-});
 
-const music = createMusic(state => {
-  get('music').setAttribute('aria-pressed', String(state === 'playing'));
-  get('music-label').textContent = {
-    playing: '暂停音乐', idle: '圣诞音乐', unavailable: '音乐暂不可用'
-  }[state];
-  if (state === 'unavailable') live.textContent = '此浏览器暂时无法播放音乐';
-});
-get('music').addEventListener('click', music.toggle);
-
-function setLetter(open, scroll = false) {
-  letter.hidden = !open;
-  get('wish').setAttribute('aria-expanded', String(open));
-  get('wish-label').textContent = open ? '收起祝福' : '送出祝福';
-  if (open && scroll) letter.scrollIntoView({ block: 'nearest', behavior: reduced.matches ? 'auto' : 'smooth' });
+const music = createMusic();
+if (navigator.getAutoplayPolicy?.('audiocontext') === 'allowed') music.start();
+function startMusic(event) {
+  if (event.isTrusted) music.start();
 }
-get('wish').addEventListener('click', () => setLetter(letter.hidden, true));
+document.addEventListener('click', startMusic, { capture: true });
+document.addEventListener('keydown', startMusic, { capture: true });
+
+get('wish').addEventListener('click', () => letter.showModal());
 
 function changeZoom(step) {
   const zoom = tree?.zoomBy(step);
@@ -138,18 +121,6 @@ function changeZoom(step) {
 }
 get('zoom-in').addEventListener('click', () => changeZoom(0.12));
 get('zoom-out').addEventListener('click', () => changeZoom(-0.12));
-
-get('reset').addEventListener('click', () => {
-  endMagic(false);
-  tree?.reset();
-  photoMagic.reset();
-  cats.reset();
-  setLights('warm');
-  setSnow(true);
-  music.stop(true);
-  setLetter(false);
-  live.textContent = '已恢复初始状态';
-});
 
 const magicAction = get('magic-action');
 const magicMessage = get('magic-message');
@@ -235,7 +206,7 @@ function advanceMagic(now) {
   magicFrame = requestAnimationFrame(advanceMagic);
 }
 
-get('magic-launch').addEventListener('click', () => {
+function startMagic() {
   cancelAnimationFrame(magicFrame);
   stage.dataset.magic = 'winter';
   magicAction.textContent = '重播圣诞魔法';
@@ -243,33 +214,29 @@ get('magic-launch').addEventListener('click', () => {
   magicMessage.hidden = false;
   magicWish.hidden = true;
   cats.reset();
-  setLights('warm');
+  setLights(true);
   setSnow(false);
   paintMagic(0, 0, 0, 0);
   magicStart = performance.now();
   magicFrame = requestAnimationFrame(advanceMagic);
-  stage.scrollIntoView({ block: 'nearest', behavior: reduced.matches ? 'auto' : 'smooth' });
-});
+}
+get('magic-launch').addEventListener('click', startMagic);
+createRunner(startMagic);
 
 function setSceneUnavailable(unavailable) {
   rendererReady = !unavailable;
   rendererFinished = true;
   stage.classList.toggle('is-live', !unavailable);
-  get('scene-hint').textContent = unavailable ? '圣诞树静态预览' : '左右拖动旋转 · 点击彩灯切换效果';
   revealScene();
 }
 
 try {
   const { createTree } = await import('./tree.js');
   tree = createTree(get('tree-view'), {
-    onLights: () => {
-      if (magicFrame) endMagic(false);
-      setLights(lightMode === 'warm' ? 'color' : 'warm');
-    },
     onUnavailable: setSceneUnavailable,
     reduced
   });
-  setLights(lightMode);
+  setLights(lightsOn);
   tree.setMagic(magicValues);
   setSceneUnavailable(false);
 } catch {

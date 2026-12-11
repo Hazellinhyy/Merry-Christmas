@@ -7,7 +7,7 @@ const melody = [
 ];
 const chords = [48, 48, 48, 48, 53, 48, 55, 55, 48, 48, 48, 48, 53, 48, 55, 48];
 
-export function createMusic(onState) {
+export function createMusic() {
   let context;
   let output;
   let timer;
@@ -61,14 +61,10 @@ export function createMusic(onState) {
     timer = undefined;
     for (const tone of notes) tone.stop();
     if (reset) position = 0;
-    onState('idle');
   }
 
-  async function toggle() {
-    if (wanted) {
-      stop();
-      return;
-    }
+  async function start() {
+    if (wanted && (timer || context?.state === 'running')) return;
     wanted = true;
     const request = ++revision;
     try {
@@ -89,13 +85,11 @@ export function createMusic(onState) {
       nextTime = context.currentTime + 0.04;
       schedule();
       timer = setInterval(schedule, 45);
-      onState('playing');
     } catch {
       if (request !== revision) return;
       stop();
-      onState('unavailable');
     }
   }
 
-  return { toggle, stop };
+  return { start };
 }
