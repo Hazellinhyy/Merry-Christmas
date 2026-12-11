@@ -1,30 +1,47 @@
 const names = ['奶牛猫', '小橘猫', '小白猫', '三花猫', '金渐层', '小小三花'];
-const target = 6;
-const playerX = 20;
-const speed = 38;
+const storageKey = 'christmas-kitten-runner';
+const controls = {
+  KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
+  KeyW: 'jump', ArrowUp: 'jump', Space: 'jump', KeyS: 'duck', ArrowDown: 'duck'
+};
 
-export function createRunner(onMagic) {
+function readProfile() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (Array.isArray(saved?.ranks)) {
+      return {
+        nickname: typeof saved.nickname === 'string' ? saved.nickname.slice(0, 16) : '',
+        ranks: saved.ranks.filter(row => Number.isFinite(row?.score) && typeof row.name === 'string')
+          .slice(0, 5)
+      };
+    }
+  } catch { /* A blocked or invalid storage entry never prevents play. */ }
+  return { nickname: '', ranks: [] };
+}
+
+export function createRunner(onMagic, onVisibility) {
   const get = id => document.getElementById(id);
   const dialog = get('runner');
-  const choices = get('runner-cats');
+  const setup = get('runner-setup');
   const course = get('runner-course');
-  const items = get('runner-items');
-  const player = get('runner-player');
+  const directions = get('runner-directions');
+  const nickname = get('runner-nickname');
   const score = get('runner-score');
+  const starCount = get('runner-stars');
   const status = get('runner-status');
   const start = get('runner-start');
-  const jumpButton = get('runner-jump');
   const magic = get('runner-magic');
   const instructions = get('runner-instructions');
+  const ranking = get('runner-ranking');
+  const leaderboard = get('runner-ranks');
+  const profile = readProfile();
+  nickname.value = profile.nickname;
   let selected = 0;
-  let collected = 0;
-  let frame = 0;
-  let previous = 0;
-  let groundTime = 0;
-  let jumpAge = null;
-  let nextSpawn = 0;
-  let hazards = [];
-  let running = false;
+  let world;
+  let worldImport;
+  let swipe;
+  let currentRun = null;
+  let session = 0;
 
   names.forEach((name, index) => {
     const label = document.createElement('label');
@@ -32,144 +49,166 @@ export function createRunner(onMagic) {
     input.type = 'radio';
     input.name = 'runner-cat';
     input.checked = index === selected;
-    input.addEventListener('change', () => {
-      selected = index;
-      player.style.setProperty('--face', `${index * 20}%`);
-    });
+    input.addEventListener('change', () => { selected = index; });
     const face = document.createElement('span');
     face.className = 'runner-face';
     face.style.setProperty('--face', `${index * 20}%`);
     face.setAttribute('aria-hidden', 'true');
     label.append(input, face, name);
-    choices.append(label);
+    get('runner-cats').append(label);
   });
 
-  function stop() {
-    running = false;
-    cancelAnimationFrame(frame);
-    frame = 0;
+  function saveProfile() {
+    try { localStorage.setItem(storageKey, JSON.stringify(profile)); } catch { /* In-memory scores still work. */ }
+  }
+
+  function renderRanking() {
+    get('runner-empty').hidden = Boolean(profile.ranks.length);
+    leaderboard.replaceChildren(...profile.ranks.map(row => {
+      const item = document.createElement('li');
+      const name = document.createElement('span');
+      const points = document.createElement('strong');
+      name.textContent = `${row.name} · ${names[row.cat] || '小猫'}`;
+      points.textContent = `${row.score} 分`;
+      item.append(name, points);
+      return item;
+    }));
+  }
+
+  function update({ points, stars }) {
+    if (!currentRun) return;
+    Object.assign(currentRun, { points, stars });
+    score.textContent = `${points} 分`;
+    starCount.textContent = `★ ${stars}`;
+    if (stars >= 6 && magic.hidden) {
+      magic.hidden = false;
+      status.textContent = '已集齐 6 颗星，可以继续跑或开启圣诞魔法。';
+      status.hidden = false;
+    }
+  }
+
+  function record() {
+    if (!currentRun || currentRun.recorded || !currentRun.points) return;
+    currentRun.recorded = true;
+    const { name, cat, points } = currentRun;
+    profile.ranks = [...profile.ranks, { name, cat, score: points }]
+      .sort((a, b) => b.score - a.score).slice(0, 5);
+    saveProfile();
+    renderRanking();
+  }
+
+  function finish(reason, result) {
+    update(result);
+    record();
+    swipe = null;
+    directions.hidden = true;
+    ranking.hidden = false;
+    ranking.open = true;
+    start.hidden = false;
+    start.textContent = '再跑一次';
+    status.hidden = false;
+    status.textContent = `${reason === 'arch' ? '碰到花环了，下次试试下蹲。' : '碰到礼物盒了，下次试试跳跃或换道。'} 本次 ${result.points} 分。`;
+    start.focus({ preventScroll: true });
   }
 
   function choose() {
-    stop();
-    choices.hidden = false;
+    setup.hidden = false;
     course.hidden = true;
-    jumpButton.hidden = true;
-    magic.hidden = true;
+    directions.hidden = true;
     status.hidden = true;
+    magic.hidden = true;
+    ranking.hidden = false;
     start.hidden = false;
+    start.disabled = false;
     start.textContent = '开始跑酷';
-    instructions.textContent = '选一只小猫，跳过礼物盒，收集 6 颗星星。';
+    instructions.textContent = '选一只小猫，在三条跑道上收集星星。';
+    renderRanking();
   }
 
-  function spawn() {
-    const obstacle = document.createElement('span');
-    const star = document.createElement('span');
-    obstacle.className = 'runner-obstacle';
-    star.className = 'runner-star';
-    star.textContent = '★';
-    items.append(obstacle, star);
-    hazards.push({ x: 108, obstacle, star, passed: false });
-  }
-
-  function finish(won) {
-    stop();
-    jumpButton.hidden = true;
-    start.hidden = won;
-    magic.hidden = !won;
-    start.textContent = '再跑一次';
-    status.hidden = false;
-    status.textContent = won ? '集齐 6 颗星星啦！' : '碰到礼物盒啦。再试一次，在礼物到达小猫前跳跃。';
-    (won ? magic : start).focus();
-  }
-
-  function tick(now) {
-    if (!running) return;
-    const elapsed = previous ? Math.min((now - previous) / 1000, 0.035) : 0;
-    previous = now;
-    groundTime += elapsed;
-    if (groundTime >= nextSpawn) {
-      spawn();
-      nextSpawn = groundTime + 1.48;
+  async function play() {
+    const request = ++session;
+    profile.nickname = nickname.value.trim();
+    saveProfile();
+    start.disabled = true;
+    start.textContent = '布置跑道…';
+    try {
+      worldImport ??= import('./runner-world.js').catch(error => {
+        worldImport = undefined;
+        throw error;
+      });
+      const { createRunnerWorld } = await worldImport;
+      if (request !== session || !dialog.open) return;
+      course.hidden = false;
+      world ??= createRunnerWorld(get('runner-view'), { onUpdate: update, onFinish: finish });
+      currentRun = { points: 0, stars: 0, name: profile.nickname || '小猫旅人', cat: selected };
+      setup.hidden = true;
+      directions.hidden = false;
+      status.hidden = true;
+      magic.hidden = true;
+      ranking.hidden = true;
+      start.hidden = true;
+      instructions.textContent = '四向滑动，或 W 跳、S 蹲、A/D 换道。集齐 6 星开启圣诞魔法。';
+      score.textContent = '0 分';
+      starCount.textContent = '★ 0';
+      course.focus({ preventScroll: true });
+      world.start(selected);
+    } catch {
+      if (request !== session) return;
+      course.hidden = true;
+      start.hidden = false;
+      status.hidden = false;
+      status.textContent = '暂时无法加载 3D 跑道，请重试。';
+      start.textContent = '重试';
+    } finally {
+      if (request === session) start.disabled = false;
     }
-
-    let height = 0;
-    if (jumpAge !== null) {
-      jumpAge += elapsed;
-      if (jumpAge < .76) height = Math.sin(jumpAge / .76 * Math.PI) * 35;
-      else jumpAge = null;
-    }
-    player.style.setProperty('--lift', height.toFixed(1));
-
-    for (const hazard of hazards) {
-      hazard.x -= speed * elapsed;
-      hazard.obstacle.style.left = `${hazard.x}%`;
-      hazard.star.style.left = `${hazard.x + 2}%`;
-      const distance = hazard.x - playerX;
-      if (Math.abs(distance + 2) < 8 && height > 10 && !hazard.star.hidden) {
-        hazard.star.hidden = true;
-        score.textContent = `★ ${++collected} / ${target}`;
-        if (collected === target) {
-          finish(true);
-          return;
-        }
-      }
-      if (Math.abs(distance) < 2.5 && height < 10) {
-        finish(false);
-        return;
-      }
-      if (distance < -30) {
-        hazard.obstacle.remove();
-        hazard.star.remove();
-        hazard.passed = true;
-      }
-    }
-    hazards = hazards.filter(hazard => !hazard.passed);
-    frame = requestAnimationFrame(tick);
-  }
-
-  function play() {
-    stop();
-    collected = 0;
-    previous = 0;
-    groundTime = 0;
-    nextSpawn = 0;
-    jumpAge = null;
-    hazards = [];
-    items.replaceChildren();
-    score.textContent = `★ 0 / ${target}`;
-    choices.hidden = true;
-    course.hidden = false;
-    status.hidden = true;
-    start.hidden = true;
-    magic.hidden = true;
-    jumpButton.hidden = false;
-    player.style.setProperty('--face', `${selected * 20}%`);
-    player.style.setProperty('--lift', '0');
-    instructions.textContent = '点击跑道或按空格跳跃。';
-    jumpButton.focus();
-    running = true;
-    frame = requestAnimationFrame(tick);
-  }
-
-  function jump() {
-    if (running && jumpAge === null) jumpAge = 0;
   }
 
   get('runner-open').addEventListener('click', () => {
     choose();
     dialog.showModal();
+    onVisibility(true);
   });
-  dialog.addEventListener('close', stop);
+  dialog.addEventListener('close', () => {
+    session++;
+    swipe = null;
+    if (world?.running) update(world.result());
+    record();
+    currentRun = null;
+    world?.stop();
+    onVisibility(false);
+  });
   start.addEventListener('click', play);
-  jumpButton.addEventListener('click', jump);
-  course.addEventListener('pointerdown', jump);
+  directions.addEventListener('click', event => {
+    const action = event.target.closest('button')?.dataset.move;
+    if (action) world?.move(action);
+  });
+  course.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || !world?.running) return;
+    swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    course.setPointerCapture(event.pointerId);
+  });
+  course.addEventListener('pointermove', event => {
+    if (!swipe || swipe.id !== event.pointerId) return;
+    const dx = event.clientX - swipe.x;
+    const dy = event.clientY - swipe.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 21) return;
+    const action = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy < 0 ? 'jump' : 'duck');
+    swipe = null;
+    world.move(action);
+  });
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    course.addEventListener(event, () => { swipe = null; });
+  }
   dialog.addEventListener('keydown', event => {
-    if (!running || !['Space', 'ArrowUp', 'KeyW'].includes(event.code)) return;
+    const action = controls[event.code];
+    if (!world?.running || !action) return;
     event.preventDefault();
-    if (!event.repeat) jump();
+    if (!event.repeat || action === 'duck') world.move(action);
   });
   magic.addEventListener('click', () => {
+    if (world?.running) update(world.result());
+    record();
     dialog.close();
     onMagic();
   });

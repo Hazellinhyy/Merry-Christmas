@@ -517,7 +517,7 @@ dialog::backdrop { background: #040b08c4; }
   font-size: 25px;
 }
 .runner {
-  width: min(540px, 100% - 24px);
+  width: min(740px, 100% - 24px);
   padding: 17px;
   background: #172a22;
   border: 1px solid #8d744b;
@@ -548,7 +548,7 @@ dialog::backdrop { background: #040b08c4; }
 .runner-cats label:has(:checked) { background: #324638; border-color: var(--gold); }
 .runner-cats label:has(:focus-visible) { outline: 2px solid var(--gold); }
 .runner-cats input { position: absolute; opacity: 0; }
-.runner-face, .runner-player {
+.runner-face {
   aspect-ratio: 1;
   background: url("./public/images/cat-portraits.webp?v=holiday") var(--face, 0%) center / 600% 100% no-repeat;
   border: 1px solid #ddbe7c;
@@ -559,38 +559,76 @@ dialog::backdrop { background: #040b08c4; }
 .runner-course {
   position: relative;
   overflow: hidden;
-  height: clamp(105px, 31dvh, 213px);
-  border: 1px solid #ad8b5067;
+  height: clamp(150px, 49dvh, 430px);
+  border: 1px solid #ad8b5077;
   border-radius: 12px;
-  touch-action: manipulation;
-  background: radial-gradient(ellipse at 78% 26%, #335444, transparent 55%), #101d19;
+  touch-action: none;
+  background: #24413e;
 }
-.runner-course::after {
-  content: "";
+#runner-view, #runner-view canvas { display: block; width: 100%; height: 100%; }
+.runner-hud {
   position: absolute;
-  inset: 80% 0 0;
-  background: linear-gradient(#b7a173 1px, #354336 2px, #26372d);
-}
-.runner-player {
-  position: absolute;
-  left: 20%;
-  bottom: calc(20% + var(--lift, 0) * 1%);
-  translate: -50% 0;
-  width: clamp(27px, 9%, 51px);
+  inset: 8px 8px auto;
+  display: flex;
+  justify-content: space-between;
   z-index: 1;
+  pointer-events: none;
 }
-.runner-score { position: absolute; top: 7px; left: 9px; color: var(--gold); font-size: 13px; }
-.runner-obstacle, .runner-star { position: absolute; translate: -50% 0; }
-.runner-obstacle {
-  bottom: 20%;
-  width: max(13px, 4%);
-  height: 13%;
-  border-radius: 3px;
-  border: 1px solid #926556;
-  background: linear-gradient(90deg, transparent 41%, #f3ce81 41% 57%, transparent 57%), #9d484b;
+.runner-hud span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #10241eea;
+  color: #ffe2a0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
-.runner-star { bottom: 44%; color: #ffdc83; text-shadow: 0 0 10px #e6a654a0; font-size: 21px; }
-.runner-actions { display: flex; justify-content: center; margin-top: 9px; }
+.runner-directions {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin: 8px 0 0;
+}
+.runner-directions button {
+  min-width: 49px;
+  min-height: 44px;
+  color: #f6db9f;
+  background: #233b30;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 21px;
+  touch-action: manipulation;
+}
+.runner-nick { display: grid; gap: 4px; margin: 0 0 10px; font-size: 13px; }
+.runner-nick input {
+  width: 100%;
+  min-height: 42px;
+  color: var(--cream);
+  background: #10241e;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 16px;
+}
+.runner-ranking {
+  margin: 10px 0 0;
+  border-top: 1px solid var(--line);
+  padding-top: 7px;
+  color: #eed7a2;
+  font-size: 13px;
+}
+.runner-ranking summary { cursor: pointer; padding: 4px 0; }
+.runner-ranking ol { margin: 3px 0 0; padding-left: 25px; }
+.runner-ranking li { padding: 2px 4px 2px 0; }
+.runner-ranking li span { overflow-wrap: anywhere; }
+.runner-ranking li strong { float: right; margin-left: 9px; font-variant-numeric: tabular-nums; }
+@media (max-height: 560px) {
+  .runner { padding: 11px; }
+  .runner-course { height: 42dvh; }
+  .runner-directions button { min-width: 44px; }
+}
+.runner-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 9px; }
+.runner-actions:not(:has(button:not([hidden]))) { margin-top: 0; }
 .runner-actions button {
   min-height: 44px;
   min-width: 120px;

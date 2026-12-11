@@ -221,7 +221,7 @@ function startMagic() {
   magicFrame = requestAnimationFrame(advanceMagic);
 }
 get('magic-launch').addEventListener('click', startMagic);
-createRunner(startMagic);
+createRunner(startMagic, active => tree?.setPaused(active));
 
 function setSceneUnavailable(unavailable) {
   rendererReady = !unavailable;

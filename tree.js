@@ -258,6 +258,7 @@ export function createTree(container, { onUnavailable, reduced }) {
   let spin = 0;
   let visible = true;
   let lost = false;
+  let paused = false;
   let viewWidth = 1;
   let viewHeight = 1;
 
@@ -281,7 +282,7 @@ export function createTree(container, { onUnavailable, reduced }) {
     requestAnimationFrame(render);
     const delta = clock ? Math.min((ms - clock) / 1000, 0.05) : 0;
     clock = ms;
-    if (!visible || lost || document.hidden) return;
+    if (!visible || lost || paused || document.hidden) return;
     const moving = Math.abs(targetAngle - angle) > 0.001 || Math.abs(targetZoom - zoom) > 0.001;
     if (!dirty && !moving && reduced.matches) return;
     dirty = false;
@@ -388,6 +389,10 @@ export function createTree(container, { onUnavailable, reduced }) {
   resize();
   render(performance.now());
   return {
+    setPaused(value) {
+      paused = value;
+      invalidate();
+    },
     setMagic(values) {
       magic = values;
       invalidate();

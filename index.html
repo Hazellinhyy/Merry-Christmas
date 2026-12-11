@@ -89,20 +89,35 @@
       <form method="dialog"><button class="dialog-close" id="runner-close" aria-label="关闭跑酷">×</button></form>
       <header class="runner-header">
         <h2 id="runner-title">小猫跑酷</h2>
-        <p id="runner-instructions">选一只小猫，跳过礼物盒，收集 6 颗星星。</p>
+        <p id="runner-instructions">选一只小猫，在三条跑道上收集星星。</p>
       </header>
-      <fieldset id="runner-cats" class="runner-cats" aria-label="选择小猫"></fieldset>
-      <div id="runner-course" class="runner-course" hidden>
-        <span class="runner-score" id="runner-score" aria-live="polite">★ 0 / 6</span>
-        <span class="runner-player" id="runner-player" aria-hidden="true"></span>
-        <div id="runner-items" aria-hidden="true"></div>
+      <div id="runner-setup" class="runner-setup">
+        <label class="runner-nick">昵称 <input id="runner-nickname" maxlength="16" autocomplete="nickname" placeholder="小猫旅人"></label>
+        <fieldset id="runner-cats" class="runner-cats" aria-label="选择小猫"></fieldset>
+      </div>
+      <div id="runner-course" class="runner-course" tabindex="0" aria-label="3D 跑道，滑动或使用 WASD 控制" hidden>
+        <div class="runner-hud">
+          <span id="runner-score">0 分</span>
+          <span id="runner-stars">★ 0 / 6</span>
+        </div>
+        <div id="runner-view" aria-hidden="true"></div>
+      </div>
+      <div id="runner-directions" class="runner-directions" role="group" aria-label="跑酷方向" hidden>
+        <button type="button" data-move="left" aria-label="向左移动">←</button>
+        <button type="button" data-move="jump" aria-label="跳跃">↑</button>
+        <button type="button" data-move="duck" aria-label="下蹲">↓</button>
+        <button type="button" data-move="right" aria-label="向右移动">→</button>
       </div>
       <p id="runner-status" role="status" hidden></p>
       <div class="runner-actions">
         <button type="button" id="runner-start">开始跑酷</button>
-        <button type="button" id="runner-jump" hidden>跳跃</button>
         <button type="button" id="runner-magic" hidden>开启圣诞魔法</button>
       </div>
+      <details id="runner-ranking" class="runner-ranking">
+        <summary>本机积分榜</summary>
+        <p id="runner-empty">还没有成绩。</p>
+        <ol id="runner-ranks"></ol>
+      </details>
     </dialog>
   </main>
   <script type="module" src="./app.js"></script>
