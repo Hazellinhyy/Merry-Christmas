@@ -535,7 +535,7 @@ footer span { color: var(--gold); }
   height: 19%;
   pointer-events: none;
   clip-path: ellipse(23% 35% at 53% 53%);
-  background: url("./public/images/cats.png") 19.85% 6.17% / 1724.14% 526.32% no-repeat;
+  background: url("./public/images/cats.webp") 19.85% 6.17% / 1724.14% 526.32% no-repeat;
   transform-origin: 58% 76%;
   opacity: 0;
 }
@@ -547,3 +547,23 @@ footer span { color: var(--gold); }
   46% { opacity: 1; transform: rotate(2deg); }
   48% { opacity: .85; transform: rotate(-1.3deg); }
 }
+
+
+.stage.is-loading :is(#tree-view, .tree-poster, .cats-scene, .zoom, #tree-magic) { visibility: hidden; }
+.stage-loading {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  margin: 0;
+  padding: 9px 13px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: #f1d7a3;
+  background: #101d18;
+  text-align: center;
+  font-size: 13px;
+  pointer-events: none;
+}
+.stage-loading span { color: var(--gold); }

@@ -7,11 +7,9 @@ const greetings = [
 ];
 
 export function createCatGreeting(reduced) {
-  const scene = document.getElementById('cats-scene');
   const button = document.getElementById('cats-button');
   const speech = document.getElementById('cats-speech');
   const sparks = document.getElementById('cats-sparks');
-  const image = button.querySelector('img');
   const art = button.querySelector('.cats-art');
   let lastGreeting = -1;
   let timer;
@@ -25,11 +23,9 @@ export function createCatGreeting(reduced) {
     lastGreeting = -1;
   }
 
-  image.addEventListener('error', () => { scene.hidden = true; });
   art.addEventListener('animationend', event => {
     if (event.animationName === 'cat-hop') button.classList.remove('cat-hop');
   });
-  if (image.complete && !image.naturalWidth) scene.hidden = true;
 
   function greet() {
     const choices = greetings.filter((_, index) => index !== lastGreeting);
