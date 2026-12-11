@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080f19">
+  <meta name="description" content="愿这个冬天，有小猫、有温暖，也有无数美好。">
+  <title>A Little Christmas Magic · 六只小猫的圣诞魔法</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Ctext y='49' font-size='48'%3E🎄%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+  {"imports":{"three":"./libs/three/three.module.js","three/addons/":"./libs/three/addons/"}}
+  </script>
+</head>
+<body>
+  <div class="sky" aria-hidden="true"></div>
+  <div id="snowfall" aria-hidden="true"></div>
+  <header class="masthead">
+    <a class="wordmark" href="./"><span aria-hidden="true">✦</span> A Little Christmas Magic</a>
+    <span class="date" lang="en">DECEMBER 25 <span aria-hidden="true">✧</span></span>
+  </header>
+  <main>
+    <header class="greeting">
+      <p class="greeting-title">六只小猫的圣诞魔法</p>
+      <h1 lang="en">Merry Christmas</h1>
+      <p>六只小猫陪你度过一个温暖的圣诞节。</p>
+      <p class="greeting-wish">愿这个冬天，有小猫、有温暖，也有无数美好。</p>
+    </header>
+
+    <section class="experience" aria-label="互动圣诞树">
+      <div class="stage" id="stage" data-magic="idle">
+        <div class="ground" aria-hidden="true"></div>
+        <div id="tree-view" aria-label="拖动旋转圣诞树，点击彩灯切换灯光"></div>
+        <img class="tree-poster" src="./assets/tree-poster.png" alt="挂满金色彩灯的圣诞树">
+        <span class="corner tl"></span><span class="corner tr"></span>
+        <span class="corner bl"></span><span class="corner br"></span>
+        <div class="zoom" role="group" aria-label="圣诞树缩放">
+          <button type="button" id="zoom-in" aria-label="放大圣诞树">+</button>
+          <button type="button" id="zoom-out" aria-label="缩小圣诞树">−</button>
+        </div>
+        <div id="tree-magic" aria-hidden="true">
+          <div class="tree-orbit"></div>
+          <div id="magic-motes"></div>
+        </div>
+        <div class="cats-scene" id="cats-scene">
+          <p class="cats-speech" id="cats-speech" role="status" hidden></p>
+          <div class="cats-float">
+            <button type="button" class="cats-button" id="cats-button" aria-label="和六只圣诞小猫打招呼">
+              <span class="cats-art">
+                <img src="./public/images/cats.png" width="997" height="404" alt="">
+                <span class="cat-blink" aria-hidden="true"></span>
+                <span class="cat-ear" aria-hidden="true"></span>
+              </span>
+            </button>
+          </div>
+          <span class="cat-bell" aria-hidden="true"></span>
+          <span class="cat-gift gift-red" aria-hidden="true"></span>
+          <span class="cat-gift gift-green" aria-hidden="true"></span>
+          <div class="cats-sparks" id="cats-sparks" aria-hidden="true"></div>
+        </div>
+      </div>
+      <p class="scene-hint" id="scene-hint">左右拖动旋转 · 点击彩灯切换效果</p>
+
+      <div class="controls" role="group" aria-label="圣诞氛围控制">
+        <button type="button" id="lights" aria-pressed="true"><span aria-hidden="true">✧</span>点亮圣诞树</button>
+        <button type="button" id="snow" aria-pressed="true"><span aria-hidden="true">❄</span>下雪啦</button>
+        <button type="button" id="music" aria-pressed="false"><span aria-hidden="true">♫</span><span id="music-label">圣诞音乐</span></button>
+        <button type="button" id="wish" aria-expanded="false" aria-controls="letter"><span aria-hidden="true">♡</span><span id="wish-label">送出祝福</span></button>
+        <button type="button" id="magic-launch" aria-controls="stage magic-message"><span aria-hidden="true">✦</span><span id="magic-action">开启圣诞魔法</span></button>
+        <button type="button" id="reset"><span aria-hidden="true">↺</span>重新开始</button>
+      </div>
+      <div id="magic-message" class="magic-message" role="status" hidden>
+        <strong id="magic-message-title"></strong>
+        <p id="magic-message-wish" hidden>愿六只小猫把所有温暖和好运都送给你 ♡</p>
+      </div>
+      <p class="sr-only" role="status" id="status"></p>
+    </section>
+
+    <section class="letter" id="letter" aria-labelledby="letter-title" hidden>
+      <div class="letter-star" aria-hidden="true">✧</div>
+      <h2 id="letter-title">叮叮当，圣诞节到啦！🎄</h2>
+      <p>愿冬天的每一片雪花，<br>都带给你一份小小的幸福。</p>
+      <p>愿生活有甜甜的惊喜，<br>有温暖的陪伴，<br>也有六只小猫带来的快乐。</p>
+      <p>愿你平安、快乐、万事顺意。</p>
+      <p class="letter-signoff" lang="en">Merry Christmas！♡</p>
+    </section>
+    <details id="magic-memory" class="magic-memory" data-phase="idle">
+      <summary>冬日魔法相片</summary>
+      <header class="magic-header">
+        <button type="button" id="magic-play"><span aria-hidden="true">✧</span> 开启圣诞魔法</button>
+      </header>
+      <figure class="magic-figure">
+        <div class="magic-picture">
+          <img id="magic-original" src="./assets/magic/winter.webp" width="1536" height="1024"
+               loading="lazy" alt="环球影城地球前，手持魔杖的女生">
+          <canvas id="magic-canvas" width="1536" height="1024" role="img" hidden
+                  aria-label="保留原照人物的环球影城圣诞变身动画"></canvas>
+          <div class="magic-guests" id="magic-guests" aria-hidden="true" hidden>
+            <img class="magic-cats" src="./public/images/cats.png" width="997" height="404" alt="">
+            <div class="magic-gifts">
+              <span class="cat-gift gift-red"></span>
+              <span class="cat-gift gift-green"></span>
+            </div>
+            <div class="magic-cat-stars"><span>✦</span><span>✧</span><span>✦</span><span>♡</span></div>
+          </div>
+        </div>
+        <figcaption>
+          <p id="magic-caption" role="status">平凡的冬日，也藏着一场魔法……</p>
+          <p class="magic-signoff" id="magic-signoff" lang="en" hidden>Merry Christmas ♡</p>
+        </figcaption>
+      </figure>
+      <div class="magic-track" aria-hidden="true"><span id="magic-progress"></span></div>
+    </details>
+  </main>
+  <footer lang="en">Made with <span>♡</span> for Christmas</footer>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
