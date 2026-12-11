@@ -289,17 +289,17 @@ h1 {
 .cat-blink::before, .cat-blink::after {
   content: "";
   position: absolute;
-  top: 34.65%;
+  top: 37.85%;
   left: 31.4%;
-  width: 4.05%;
-  height: 9.9%;
+  width: 3.85%;
+  height: 8.7%;
   border-radius: 48%;
   background: radial-gradient(ellipse at 50% 95%, #f9d38e, #e7a955 76%);
   box-shadow: inset 0 -1px #55331d;
   opacity: 0;
   transform: translate(-50%, -50%);
 }
-.cat-blink::after { top: 32.45%; left: 38.9%; }
+.cat-blink::after { top: 35.87%; left: 38.4%; }
 .cat-bell {
   position: absolute;
   width: 5%;
@@ -413,12 +413,12 @@ h1 {
 /* A small patch from the same image gives one ear a quiet twitch. */
 .cat-ear {
   position: absolute;
-  inset: 5% auto auto 18.7%;
-  width: 5.8%;
-  height: 19%;
+  inset: 13.9% auto auto 19.24%;
+  width: 3.22%;
+  height: 12.88%;
   pointer-events: none;
   clip-path: ellipse(23% 35% at 53% 53%);
-  background: url("./public/images/cats.webp") 19.85% 6.17% / 1724.14% 526.32% no-repeat;
+  background: url("./public/images/cats.webp?v=holiday") 19.88% 15.96% / 3105.6% 776.4% no-repeat;
   transform-origin: 58% 76%;
   opacity: 0;
 }
@@ -550,7 +550,7 @@ dialog::backdrop { background: #040b08c4; }
 .runner-cats input { position: absolute; opacity: 0; }
 .runner-face, .runner-player {
   aspect-ratio: 1;
-  background: url("./public/images/cat-portraits.webp") var(--face, 0%) center / 600% 100% no-repeat;
+  background: url("./public/images/cat-portraits.webp?v=holiday") var(--face, 0%) center / 600% 100% no-repeat;
   border: 1px solid #ddbe7c;
   border-radius: 50%;
   box-shadow: 0 2px 5px #071712;
