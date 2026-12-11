@@ -66,7 +66,6 @@
       </div>
       <div class="controls" role="group" aria-label="圣诞互动">
         <button type="button" id="magic-launch" aria-controls="stage magic-message"><span aria-hidden="true">✦</span><span id="magic-action">开启圣诞魔法</span></button>
-        <button type="button" id="runner-open" aria-haspopup="dialog"><span aria-hidden="true">☆</span>小猫跑酷</button>
         <button type="button" id="wish" aria-haspopup="dialog"><span aria-hidden="true">♡</span>圣诞祝福</button>
       </div>
       <div id="magic-message" class="magic-message" role="status" hidden>
@@ -84,41 +83,6 @@
       <p>愿生活有甜甜的惊喜，<br>有温暖的陪伴，<br>也有六只小猫带来的快乐。</p>
       <p>愿你平安、快乐、万事顺意。</p>
       <p class="letter-signoff" lang="en">Merry Christmas！♡</p>
-    </dialog>
-    <dialog id="runner" class="runner" aria-labelledby="runner-title">
-      <form method="dialog"><button class="dialog-close" id="runner-close" aria-label="关闭跑酷">×</button></form>
-      <header class="runner-header">
-        <h2 id="runner-title">小猫跑酷</h2>
-        <p id="runner-instructions">选一只小猫，沿坡道跑上圣诞列车。每颗星星计 1 分。</p>
-      </header>
-      <div id="runner-setup" class="runner-setup">
-        <label class="runner-nick">昵称 <input id="runner-nickname" maxlength="16" autocomplete="nickname" placeholder="小猫旅人"></label>
-        <fieldset id="runner-cats" class="runner-cats" aria-label="选择小猫"></fieldset>
-      </div>
-      <div id="runner-course" class="runner-course" tabindex="0" aria-label="3D 跑道，滑动或使用 WASD 控制" hidden>
-        <div class="runner-hud">
-          <span id="runner-score">0 分</span>
-          <span id="runner-speed" aria-label="跑速">1.00×</span>
-          <span id="runner-stars">★ 0 / 6</span>
-        </div>
-        <div id="runner-view" aria-hidden="true"></div>
-      </div>
-      <div id="runner-directions" class="runner-directions" role="group" aria-label="跑酷方向" hidden>
-        <button type="button" data-move="left" aria-label="向左移动">←</button>
-        <button type="button" data-move="jump" aria-label="跳跃">↑</button>
-        <button type="button" data-move="duck" aria-label="下蹲">↓</button>
-        <button type="button" data-move="right" aria-label="向右移动">→</button>
-      </div>
-      <p id="runner-status" role="status" hidden></p>
-      <div class="runner-actions">
-        <button type="button" id="runner-start">开始跑酷</button>
-        <button type="button" id="runner-magic" hidden>开启圣诞魔法</button>
-      </div>
-      <details id="runner-ranking" class="runner-ranking">
-        <summary>本机积分榜</summary>
-        <p id="runner-empty">还没有成绩。</p>
-        <ol id="runner-ranks"></ol>
-      </details>
     </dialog>
   </main>
   <script type="module" src="./app.js"></script>

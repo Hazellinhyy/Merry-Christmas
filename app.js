@@ -1,6 +1,5 @@
 import { createMusic } from './music.js';
 import { createCatGreeting } from './cats.js';
-import { createRunner } from './runner.js';
 
 const get = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -221,7 +220,6 @@ function startMagic() {
   magicFrame = requestAnimationFrame(advanceMagic);
 }
 get('magic-launch').addEventListener('click', startMagic);
-createRunner(startMagic, active => tree?.setPaused(active));
 
 function setSceneUnavailable(unavailable) {
   rendererReady = !unavailable;

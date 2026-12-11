@@ -22,7 +22,7 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir -p _site
-          cp index.html style.css app.js cats.js tree.js music.js runner.js runner-world.js sw.js .nojekyll _site/
+          cp index.html style.css app.js cats.js tree.js music.js sw.js .nojekyll _site/
           cp -R assets public libs _site/
       - uses: actions/upload-pages-artifact@v3
         with:
