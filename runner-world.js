@@ -21,8 +21,6 @@ function trainSurface(relativeZ) {
 const sphere = new THREE.SphereGeometry(1, 18, 12);
 const box = new THREE.BoxGeometry(1, 1, 1);
 const cone = new THREE.ConeGeometry(1, 1, 12);
-const furColors = ['#35393d', '#eda44c', '#f2ede7', '#ef9a43', '#e8b780', '#eaa052'];
-const markingColors = ['#faf1db', '#ba6b30', '#d0c8c1', '#3b3635', '#c98848', '#464040'];
 const material = color => new THREE.MeshStandardMaterial({ color, roughness: .84 });
 
 function mesh(parent, geometry, mat, position, scale) {
@@ -33,88 +31,246 @@ function mesh(parent, geometry, mat, position, scale) {
   return object;
 }
 
-function createCat(index, red, cream, gold) {
-  const root = new THREE.Group();
-  const body = new THREE.Group();
-  root.add(body);
-  const main = material(furColors[index]);
-  const marking = material(markingColors[index]);
-  const pink = material('#e69a9d');
-  const pupil = material('#312324');
-  const ellipsoid = (position, scale, mat = main, parent = body) => mesh(parent, sphere, mat, position, scale);
-  ellipsoid([0, .78, .1], [.47, .49, .7]);
-  ellipsoid([0, .73, .64], [.35, .38, .21], marking);
-  const head = new THREE.Group();
-  head.position.set(0, 1.15, -.48);
-  body.add(head);
-  ellipsoid([0, 0, 0], [.56, .48, .45], main, head);
-  ellipsoid([0, -.18, -.31], [.37, .23, .19], cream, head);
+const catStyles = [
+  { base: '#37343e', patch: '#fff1de', socks: '#fff0dc', iris: '#a87847', trim: '#bd414e', coat: 'tuxedo' },
+  { base: '#eaa051', patch: '#a85733', socks: '#fff0cf', iris: '#b07332', trim: '#ad3447', coat: 'tabby' },
+  { base: '#fff5eb', patch: '#c7c1d3', socks: '#fff6ed', iris: '#387e91', trim: '#d14855', coat: 'white' },
+  { base: '#fae7d3', patch: '#d37c3b', socks: '#fff4df', iris: '#a46b3d', trim: '#b22d43', coat: 'calico' },
+  { base: '#e8b377', patch: '#b88050', socks: '#fff0d6', iris: '#876144', trim: '#a92e40', coat: 'golden' },
+  { base: '#fff0de', patch: '#da8c45', socks: '#fff1df', iris: '#9c6849', trim: '#bf3c4d', coat: 'calico' }
+];
+const earShape = new THREE.Shape().moveTo(-.18, -.12)
+  .quadraticCurveTo(-.18, .04, -.08, .24)
+  .quadraticCurveTo(-.035, .34, .02, .27)
+  .quadraticCurveTo(.14, .11, .18, -.10)
+  .quadraticCurveTo(.01, -.17, -.18, -.12);
+const kittenEar = new THREE.ExtrudeGeometry(earShape, {
+  depth: .073, bevelEnabled: true, bevelSegments: 2, bevelThickness: .052, bevelSize: .041, steps: 1
+});
+const kittenTrim = new THREE.ShapeGeometry(earShape);
+const shadowDisc = new THREE.CircleGeometry(1, 24);
+const whisker = new THREE.CylinderGeometry(.007, .007, 1, 5);
+const capPoints = [[0, 0], [.30, 0], [.27, .12], [.205, .25], [.126, .35], [.045, .43], [0, .44]];
+const knitCap = new THREE.LatheGeometry(capPoints.map(([x, y]) => new THREE.Vector2(x, y)), 18);
 
-  for (const side of [-1, 1]) {
-    ellipsoid([side * .23, .01, -.396], [.11, .14, .065], pupil, head);
-    ellipsoid([side * .25, .06, -.45], [.032, .035, .022], cream, head);
-    const ear = mesh(head, cone, main, [side * .39, .395, .03], [.2, .45, .17]);
-    ear.rotation.z = -side * .21;
-    const inner = mesh(head, cone, pink, [side * .395, .4, -.10], [.115, .29, .06]);
-    inner.rotation.z = ear.rotation.z;
+function coatGeometry(style, part, index) {
+  const geometry = sphere.clone();
+  const positions = geometry.getAttribute('position');
+  const colors = [];
+  const base = new THREE.Color(style.base);
+  const accent = new THREE.Color(style.patch);
+  const dark = new THREE.Color('#3a303a');
+  const warm = new THREE.Color('#fff0cf');
+  const value = new THREE.Color();
+  const fade = (min, max, n) => THREE.MathUtils.smoothstep(n, min, max);
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i);
+    const y = positions.getY(i);
+    const z = positions.getZ(i);
+    value.copy(base);
+    if (style.coat === 'calico') {
+      const side = index === 3 ? x : -x;
+      const orange = fade(-.2, .13, side + .24 * Math.sin(y * 6 + z * 6));
+      const charcoal = fade(.37, .65, -side + Math.cos(y * 4.8 + z * 3.4) * .38);
+      value.lerp(accent, orange * fade(-.42, .15, y + .42 * z)).lerp(dark, charcoal);
+    } else {
+      let marking = 0;
+      if (style.coat === 'tuxedo') {
+        const whiteFront = fade(.54, .84, -z) * (1 - fade(.35, .64, Math.abs(x) + y * .31));
+        marking = Math.max(whiteFront, (1 - fade(-.63, -.42, y)) * .83);
+      }
+      if (style.coat === 'tabby') {
+        const stripe = .5 + .5 * Math.cos(z * 17 + Math.abs(x) * 2.7 + y * .9);
+        marking = fade(.68, .95, stripe) * fade(-.15, .73, y) * .78;
+      }
+      if (style.coat === 'white') marking = .36 * fade(.06, .98, Math.abs(x) + .5 * z);
+      if (style.coat === 'golden') marking = fade(.25, .95, y + .20 * z) * .55;
+      value.lerp(accent, marking);
+    }
+    if (part === 'body') value.lerp(warm, (1 - fade(-.89, -.65, y)) * .36);
+    colors.push(value.r, value.g, value.b);
   }
-  ellipsoid([0, -.15, -.472], [.072, .046, .04], pink, head);
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  return geometry;
+}
+
+function createCat(index, cream, gold) {
+  const style = catStyles[index];
+  const root = new THREE.Group();
+  const rig = new THREE.Group();
+  root.add(rig);
+  const materials = [];
+  const geometries = [coatGeometry(style, 'body', index), coatGeometry(style, 'head', index)];
+  const paint = (color, roughness = .89) => {
+    const mat = new THREE.MeshStandardMaterial({ color, roughness });
+    materials.push(mat);
+    return mat;
+  };
+  const coat = paint('#ffffff');
+  coat.vertexColors = true;
+  const main = paint(style.base);
+  const accent = paint(style.patch);
+  const ivory = paint(style.socks);
+  const blush = paint('#e5a190');
+  const earPink = paint('#e69f92');
+  const iris = paint(style.iris, .32);
+  const pupil = paint('#18151d', .23);
+  const knit = paint(style.trim);
+  const hem = paint('#e9988b');
+  const shadowMat = new THREE.MeshBasicMaterial({ color: '#16251d', transparent: true, opacity: .23, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  materials.push(shadowMat);
+  const shadow = mesh(root, shadowDisc, shadowMat, [0, .02, .14], [.55, .77, 1]);
+  shadow.rotation.x = -Math.PI / 2;
+  const ellipsoid = (parent, mat, position, scale) => mesh(parent, sphere, mat, position, scale);
+  mesh(rig, geometries[0], coat, [0, .71, .14], [.46, .42, .60]);
+  ellipsoid(rig, ivory, [0, .66, -.22], [.34, .33, .30]);
+
+  const head = new THREE.Group();
+  head.position.set(0, 1.05, -.33);
+  rig.add(head);
+  mesh(head, geometries[1], coat, [0, 0, 0], [.55, .47, .45]);
+  ellipsoid(head, ivory, [0, -.14, -.31], [.37, .24, .23]);
+  const ears = [];
+  const eyes = [];
+  for (const side of [-1, 1]) {
+    const ear = new THREE.Group();
+    ear.position.set(side * .39, .36, .001);
+    ear.rotation.z = -side * .27;
+    head.add(ear);
+    mesh(ear, kittenEar, main, [0, 0, -.039], [1, 1, 1]);
+    const lining = mesh(ear, kittenTrim, earPink, [0, .011, -.105], [.67, .69, 1]);
+    lining.rotation.y = Math.PI;
+    ears.push({ ear, side });
+
+    const eye = new THREE.Group();
+    eye.position.set(side * .24, .018, -.39);
+    eye.rotation.y = -side * .30;
+    head.add(eye);
+    ellipsoid(eye, cream, [0, 0, 0], [.145, .169, .074]);
+    ellipsoid(eye, iris, [0, 0, -.055], [.118, .139, .052]);
+    ellipsoid(eye, pupil, [0, .008, -.091], [.083, .105, .035]);
+    ellipsoid(eye, cream, [-.034, .058, -.115], [.032, .035, .014]);
+    ellipsoid(eye, cream, [.04, -.035, -.113], [.014, .015, .012]);
+    eyes.push(eye);
+
+    ellipsoid(head, ivory, [side * .112, -.139, -.458], [.147, .106, .093]);
+    ellipsoid(head, blush, [side * .32, -.107, -.354], [.082, .038, .039]);
+    for (let strand = 0; strand < 2; strand++) {
+      const line = mesh(head, whisker, cream, [side * .365, -.135 - strand * .045, -.451], [1, .30, 1]);
+      line.rotation.z = side * (1.47 + strand * .15);
+    }
+  }
+  ellipsoid(head, blush, [0, -.115, -.542], [.064, .048, .034]);
+  ellipsoid(head, pupil, [0, -.224, -.499], [.047, .027, .028]);
 
   const legs = [];
   for (const side of [-1, 1]) {
     for (const end of [-1, 1]) {
-      const leg = new THREE.Group();
-      leg.position.set(side * .29, .68, end * .42);
-      body.add(leg);
-      ellipsoid([0, -.24, -.015], [.148, .29, .15], main, leg);
-      ellipsoid([0, -.46, -.055], [.16, .13, .2], index === 2 ? main : cream, leg);
-      legs.push({ leg, phase: side * end });
+      const thigh = new THREE.Group();
+      thigh.position.set(side * .29, .62, end === 1 ? .43 : -.31);
+      rig.add(thigh);
+      ellipsoid(thigh, main, [0, -.16, .03], [.155, .22, .18]);
+      const paw = new THREE.Group();
+      paw.position.y = -.28;
+      thigh.add(paw);
+      ellipsoid(paw, ivory, [0, -.09, -.066], [.148, .16, .17]);
+      ellipsoid(paw, ivory, [0, -.213, -.113], [.147, .085, .195]);
+      legs.push({ thigh, paw, side, end });
     }
   }
 
   const tail = new THREE.Group();
-  tail.position.set(0, .86, .65);
-  body.add(tail);
-  const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0, 0), new THREE.Vector3(.12, .19, .34),
-    new THREE.Vector3(.29, .44, .52), new THREE.Vector3(.21, .69, .55)
+  tail.position.set(.05, .81, .62);
+  rig.add(tail);
+  const tailSpline = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0), new THREE.Vector3(.14, .07, .27),
+    new THREE.Vector3(.39, .25, .49), new THREE.Vector3(.52, .48, .43),
+    new THREE.Vector3(.53, .57, .29)
   ]);
-  mesh(tail, new THREE.TubeGeometry(curve, 10, .105, 8, false), index === 3 || index === 5 ? marking : main, [0, 0, 0], [1, 1, 1]);
-  ellipsoid([.21, .69, .55], [.105, .105, .105], marking, tail);
+  const tailMesh = new THREE.TubeGeometry(tailSpline, 18, .093, 9, false);
+  geometries.push(tailMesh);
+  mesh(tail, tailMesh, main, [0, 0, 0], [1, 1, 1]);
+  ellipsoid(tail, style.coat === 'tuxedo' ? ivory : accent, [.53, .545, .335], [.101, .131, .114]);
 
-  ellipsoid([0, .89, -.33], [.51, .15, .48], red);
-  const scarf = mesh(body, box, red, [.22, .78, .23], [.2, .09, .71]);
-  scarf.rotation.y = -.27;
-  ellipsoid([.42, .87, -.27], [.1, .1, .1], gold);
+  ellipsoid(rig, knit, [0, .86, -.25], [.47, .141, .33]);
+  ellipsoid(rig, hem, [.004, .91, -.245], [.471, .044, .334]);
+  const scarf = new THREE.Group();
+  scarf.position.set(-.20, .845, .04);
+  rig.add(scarf);
+  mesh(scarf, box, knit, [0, 0, .25], [.15, .052, .51]);
+  mesh(scarf, box, hem, [0, .012, .448], [.157, .035, .062]);
+  ellipsoid(rig, gold, [.03, .75, -.57], [.087, .09, .076]);
 
   const hat = new THREE.Group();
-  hat.position.set(-.20, .38, .12);
+  hat.position.set(-.115, .405, .035);
   hat.rotation.z = .32;
   head.add(hat);
-  ellipsoid([0, 0, 0], [.31, .095, .3], cream, hat);
-  mesh(hat, cone, red, [0, .205, 0], [.275, .48, .25]).rotation.z = .23;
-  ellipsoid([-.077, .456, 0], [.1, .1, .1], cream, hat);
+  ellipsoid(hat, cream, [0, .012, 0], [.32, .086, .29]);
+  mesh(hat, knitCap, knit, [0, .032, 0], [1, .92, .87]);
+  ellipsoid(hat, cream, [-.077, .423, .018], [.101, .104, .099]);
 
-  if (index !== 2) {
-    for (let stripe = 0; stripe < 3; stripe++) {
-      ellipsoid([index === 3 ? .25 : 0, 1.15, .10 + stripe * .15],
-        [index % 3 === 0 ? .30 : .21, .055, .095], marking);
-    }
-  }
+  let stride = 0;
+  let crouchBlend = 0;
+  let bank = 0;
+  let landing = 0;
+  let wasAirborne = false;
+  let pickedAt = -10;
 
   return {
-    root, materials: [main, marking, pink, pupil], tailGeometry: tail.children[0].geometry,
-    pose(time, x, height, crouch) {
-      const stride = time * 16;
-      root.position.set(x, height, 0);
-      body.position.y = crouch ? -.06 : Math.abs(Math.sin(stride)) * .06;
-      body.scale.y = crouch ? .51 : 1;
-      body.rotation.z = Math.sin(stride) * .032;
-      head.rotation.x = crouch ? -.17 : .07 * Math.sin(stride);
-      tail.rotation.y = Math.sin(stride * .51) * .35;
-      for (const { leg, phase } of legs) {
-        leg.rotation.x = height > .12 ? .38 * phase : Math.sin(stride) * phase * (crouch ? .37 : .75);
+    root,
+    settle(progress) {
+      const smooth = THREE.MathUtils.smoothstep(progress, 0, 1);
+      root.rotation.y = smooth * Math.PI;
+      root.position.z = smooth * 1.32;
+      rig.position.y = Math.sin(Math.PI * progress) * .13;
+      rig.rotation.set(.055, 0, Math.sin(progress * Math.PI) * .11);
+      rig.scale.set(1, 1 - .10 * smooth, 1);
+      head.rotation.set(.09, 0, -.1 * smooth);
+      for (const { thigh, paw } of legs) {
+        thigh.rotation.x *= .79;
+        paw.rotation.x *= .79;
       }
+    },
+    dispose() {
+      materials.forEach(mat => mat.dispose());
+      geometries.forEach(geometry => geometry.dispose());
+    },
+    collect(time) { pickedAt = time; },
+    pose({ time, dt, speed, x, height, platform, airborne, velocity, crouch, lean }) {
+      const response = 1 - Math.exp(-17 * dt);
+      crouchBlend += ((crouch ? 1 : 0) - crouchBlend) * response;
+      bank += (lean - bank) * response;
+      if (wasAirborne && !airborne) landing = 1;
+      wasAirborne = airborne;
+      landing *= Math.exp(-10 * dt);
+      stride += dt * (12.8 + speed * .36);
+      const flutter = Math.sin(stride * .61);
+      const delight = Math.max(0, 1 - (time - pickedAt) / .42);
+      const gallop = airborne ? 0 : Math.abs(Math.sin(stride)) * .086;
+      const compress = crouchBlend * .42 + landing * .18;
+      root.position.set(x, height, 0);
+      rig.position.y = gallop * (1 - crouchBlend) + delight * .044 - compress * .055;
+      rig.scale.set(1 + compress * .14, 1 - compress, 1 + compress * .19);
+      rig.rotation.set(airborne ? -Math.max(-.24, Math.min(.26, velocity * .034)) : flutter * .034, -bank * .23, -bank * .20);
+      head.position.y = 1.05 + delight * .05;
+      // A short glance on launch and a head turn during lane changes reveal the face.
+      const glance = Math.sin(Math.PI * Math.min(time / 1.15, 1)) * 2.05;
+      head.rotation.set(crouchBlend * -.24 + flutter * .064, glance + bank * .34 + delight * .25, bank * .093);
+      hat.rotation.z = .32 + flutter * .078 - bank * .14;
+      tail.rotation.set(crouchBlend * .48 + flutter * .07, flutter * .43 + bank * .27, airborne ? -.24 : .07 * Math.sin(stride));
+      scarf.rotation.set(.09 + flutter * .19 + crouchBlend * .10, -.26 + bank * .19, flutter * .057);
+      const blink = time % 3.7;
+      for (const eye of eyes) eye.scale.y = blink > 3.54 ? Math.max(.10, Math.abs(blink - 3.62) / .08) : 1;
+      for (const { ear, side } of ears) ear.rotation.z = -side * (.27 + compress * .14 + flutter * .037);
+      for (const { thigh, paw, side, end } of legs) {
+        const wave = Math.sin(stride + (end > 0 ? 2.12 : 0) + (side > 0 ? .78 : 0));
+        thigh.rotation.x = airborne ? (end === 1 ? -.62 : .53) + velocity * .027 : wave * (.72 - crouchBlend * .37) + landing * .11;
+        paw.rotation.x = airborne ? .42 : Math.max(0, wave) * -.39;
+      }
+      const clearance = Math.max(0, height - platform);
+      shadow.position.y = platform - height + .018;
+      shadow.scale.set(.55 + clearance * .11, .77 + clearance * .13, 1);
+      shadowMat.opacity = .24 / (1 + clearance * 1.12);
     }
   };
 }
@@ -144,12 +300,15 @@ export function createRunnerWorld(container, { onUpdate, onFinish }) {
   scene.background = new THREE.Color('#24413e');
   scene.fog = new THREE.FogExp2('#24413e', .037);
   const camera = new THREE.PerspectiveCamera(50, 1, .1, 90);
-  camera.position.set(.32, 4.15, 7.6);
+  camera.position.set(.95, 4.18, 7.45);
   camera.lookAt(0, .93, -8);
   scene.add(new THREE.HemisphereLight('#f9fbef', '#61513f', 2.05));
   const key = new THREE.DirectionalLight('#ffe1b7', 2);
   key.position.set(-4, 6, 3);
   scene.add(key);
+  const rim = new THREE.DirectionalLight('#aed9d4', 1.15);
+  rim.position.set(4.2, 3, -3);
+  scene.add(rim);
 
   const cream = material('#eee6cf');
   const trail = material('#647e6c');
@@ -165,6 +324,10 @@ export function createRunnerWorld(container, { onUpdate, onFinish }) {
   const windowLight = new THREE.MeshStandardMaterial({ color: '#ffd890', emissive: '#e5a84f', emissiveIntensity: .65 });
   const gold = new THREE.MeshStandardMaterial({ color: '#ffcc65', emissive: '#a96b17', emissiveIntensity: .48, roughness: .34 });
   const star = starGeometry();
+  const sparkGroup = new THREE.Group();
+  scene.add(sparkGroup);
+  const sparks = Array.from({ length: 8 }, () => mesh(sparkGroup, star, gold, [0, 0, 0], [.05, .05, .05]));
+  sparkGroup.visible = false;
   mesh(scene, box, snow, [0, -.38, -23], [67, .48, 105]);
   mesh(scene, box, trail, [0, -.19, -23], [laneWidth * 3, .22, 105]);
   for (const x of [-laneWidth * 1.5, laneWidth * 1.5]) {
@@ -210,6 +373,7 @@ export function createRunnerWorld(container, { onUpdate, onFinish }) {
   let stars = 0;
   let objects = [];
   let scoreUpdate = 0;
+  let lastPickup = -10;
   let running = false;
 
   function resize() {
@@ -307,6 +471,35 @@ export function createRunnerWorld(container, { onUpdate, onFinish }) {
     cancelAnimationFrame(frame);
   }
 
+  function collide(reason) {
+    stop();
+    sparkGroup.visible = false;
+    onFinish(reason, result());
+    let first;
+    function settle(now) {
+      first ??= now;
+      const progress = Math.min(1, (now - first) / 530);
+      cat.settle(progress);
+      renderer.render(scene, camera);
+      if (progress < 1) frame = requestAnimationFrame(settle);
+    }
+    frame = requestAnimationFrame(settle);
+  }
+
+  function paintSparks() {
+    const age = (time - lastPickup) / .53;
+    sparkGroup.visible = age < 1;
+    if (!sparkGroup.visible) return;
+    sparkGroup.position.set(x, height + 1.06, .19);
+    sparks.forEach((spark, i) => {
+      const angle = i * Math.PI / 4 + age;
+      const radius = .29 + age * .72;
+      spark.position.set(Math.cos(angle) * radius, Math.sin(angle) * radius + age * .33, .1 + age * .27);
+      spark.rotation.z = angle * 1.6;
+      spark.scale.setScalar(.066 * (1 - age));
+    });
+  }
+
   function loop(now) {
     if (!running) return;
     const rawDelta = previous ? (now - previous) / 1000 : 0;
@@ -342,12 +535,12 @@ export function createRunnerWorld(container, { onUpdate, onFinish }) {
       }
     }
     if (train && height + stepHeight < platform) {
-      stop();
-      onFinish('train', result());
+      collide('train');
       return;
     }
     const crouch = time < duckUntil;
-    cat.pose(time, x, height, crouch);
+    const lean = THREE.MathUtils.clamp((lane * laneWidth - x) * 1.25, -1, 1);
+    cat.pose({ time, dt, speed, x, height, platform, airborne: !grounded, velocity: verticalSpeed, crouch, lean });
 
     scenery.forEach((object, i) => { object.position.z = -49 + ((i * 7 + distance) % 63); });
 
@@ -359,17 +552,19 @@ export function createRunnerWorld(container, { onUpdate, onFinish }) {
         if (inReach && height >= object.level - .23 && height < object.level + 1.25) {
           object.removed = true;
           stars++;
+          cat.collect(time);
+          lastPickup = time;
           onUpdate(result());
         }
       } else if (object.kind !== 'train' && inReach && (object.kind === 'arch' ? !crouch : height < .78)) {
-        stop();
-        onFinish(object.kind, result());
+        collide(object.kind);
         return;
       }
       if (position.z > (object.kind === 'train' ? 13 : 8)) object.removed = true;
       if (object.removed) scene.remove(object.group);
     }
     objects = objects.filter(object => !object.removed);
+    paintSparks();
 
     if (scoreUpdate >= .20) {
       scoreUpdate = 0;
@@ -386,13 +581,14 @@ export function createRunnerWorld(container, { onUpdate, onFinish }) {
       for (const object of objects) scene.remove(object.group);
       if (cat) {
         scene.remove(cat.root);
-        cat.materials.forEach(mat => mat.dispose());
-        cat.tailGeometry.dispose();
+        cat.dispose();
       }
-      cat = createCat(index, red, cream, gold);
+      cat = createCat(index, cream, gold);
       scene.add(cat.root);
       previous = time = distance = spawnAt = rows = lane = x = duckUntil = stars = scoreUpdate = height = verticalSpeed = 0;
       grounded = true;
+      lastPickup = -10;
+      sparkGroup.visible = false;
       objects = [];
       running = true;
       resize();
