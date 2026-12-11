@@ -8,7 +8,8 @@ const stage = get('stage');
 const snow = get('snowfall');
 const letter = get('letter');
 const live = get('status');
-const cats = createCatGreeting(reduced);
+const music = createMusic();
+const cats = createCatGreeting(reduced, music.meow);
 let lightsOn = false;
 let tree;
 
@@ -55,7 +56,6 @@ function setSnow(enabled) {
   snow.hidden = !enabled;
 }
 
-const music = createMusic();
 if (navigator.getAutoplayPolicy?.('audiocontext') === 'allowed') music.start();
 function startMusic(event) {
   if (event.isTrusted) music.start();

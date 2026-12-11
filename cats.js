@@ -7,7 +7,9 @@ const greetings = [
   '送你一颗星，愿你欢欢喜喜！'
 ];
 
-export function createCatGreeting(reduced) {
+const speechAnchors = [[17, 18], [35, 14], [49, 7], [66, 17], [85, 20], [62, 57]];
+
+export function createCatGreeting(reduced, meow) {
   const buttons = document.querySelectorAll('.cat-target');
   const speech = document.getElementById('cats-speech');
   const sparks = document.getElementById('cats-sparks');
@@ -27,8 +29,16 @@ export function createCatGreeting(reduced) {
   });
 
   function greet(button) {
-    speech.textContent = `${button.getAttribute('aria-label')} · ${greetings[Number(button.dataset.cat)]}`;
+    const cat = Number(button.dataset.cat);
+    const [x, y] = speechAnchors[cat];
+    speech.textContent = greetings[cat];
+    speech.style.setProperty('--bubble-x', `${x}%`);
+    speech.style.setProperty('--bubble-y', `${y}%`);
     speech.hidden = false;
+    const scene = speech.parentElement.getBoundingClientRect();
+    const bubble = speech.getBoundingClientRect();
+    speech.style.setProperty('--bubble-tail', `${scene.left + scene.width * x / 100 - bubble.left}px`);
+    meow(cat);
     clearTimeout(timer);
     timer = setTimeout(() => { speech.hidden = true; }, 4400);
     celebrate();

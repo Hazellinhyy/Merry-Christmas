@@ -16,6 +16,7 @@ export function createMusic() {
   let wanted = false;
   let revision = 0;
   const notes = new Set();
+  let currentMeow;
 
   function ring(note, time, volume, duration, type = 'sine') {
     const tone = context.createOscillator();
@@ -91,5 +92,39 @@ export function createMusic() {
     }
   }
 
-  return { start };
+  async function meow(cat) {
+    try {
+      await start();
+      if (context?.state !== 'running') return;
+      if (currentMeow) currentMeow.stop();
+      const now = context.currentTime;
+      const voice = context.createOscillator();
+      const envelope = context.createGain();
+      const pitch = [440, 485, 407, 460, 386, 540][cat] || 440;
+      voice.type = 'sawtooth';
+      voice.frequency.setValueCurveAtTime([pitch * .81, pitch * 1.19, pitch, pitch * .59], now, .39);
+      envelope.gain.setValueCurveAtTime([0, .18, .26, .18, .085, 0], now, .42);
+      for (const [before, after, level] of [[980, 575, .95], [2200, 1050, .53]]) {
+        const resonator = context.createBiquadFilter();
+        const formant = context.createGain();
+        resonator.type = 'bandpass';
+        resonator.Q.value = 2.6;
+        resonator.frequency.setValueAtTime(before, now);
+        resonator.frequency.exponentialRampToValueAtTime(after, now + .39);
+        formant.gain.value = level;
+        voice.connect(resonator).connect(formant).connect(envelope);
+      }
+      envelope.connect(output);
+      currentMeow = voice;
+      voice.onended = () => {
+        voice.disconnect();
+        envelope.disconnect();
+        if (currentMeow === voice) currentMeow = undefined;
+      };
+      voice.start(now);
+      voice.stop(now + .43);
+    } catch { /* The bubble remains usable when sound is unavailable. */ }
+  }
+
+  return { start, meow };
 }

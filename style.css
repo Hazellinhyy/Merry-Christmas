@@ -190,10 +190,13 @@ h1 {
 .cats-speech {
   position: absolute;
   z-index: 2;
-  bottom: 100%;
-  left: 50%;
+  bottom: calc(100% - var(--bubble-y, 0%));
+  left: clamp(65px, var(--bubble-x, 50%), calc(100% - 65px));
   transform: translateX(-50%);
-  white-space: nowrap;
+  width: max-content;
+  max-width: min(155px, 80%);
+  text-align: center;
+  pointer-events: none;
   margin: 0 0 8px;
   padding: 6px 11px;
   border: 1px solid #e8c88775;
@@ -201,6 +204,18 @@ h1 {
   background: #162329;
   color: var(--cream);
   font-size: clamp(10px, 1.3vw, 13px);
+}
+.cats-speech::after {
+  content: "";
+  position: absolute;
+  left: clamp(12px, var(--bubble-tail, 50%), calc(100% - 12px));
+  top: 100%;
+  width: 8px;
+  height: 8px;
+  background: #162329;
+  border: solid #e8c88775;
+  border-width: 0 1px 1px 0;
+  transform: translate(-50%, -4px) rotate(45deg);
 }
 .cats-sparks { position: absolute; inset: 14% 0 auto; pointer-events: none; }
 .cats-sparks span {
