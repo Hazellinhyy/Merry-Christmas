@@ -1,17 +1,17 @@
 const greetings = [
-  '喵～圣诞快乐！',
-  '今天也要被幸福包围！',
-  '小猫咪陪你过圣诞啦！',
-  '希望你每天都开心！',
-  'Merry Christmas！'
+  '喵～愿你有一个甜甜的圣诞节！',
+  '愿你的圣诞圆圆满满，笑口常开！',
+  '愿冬夜暖暖的，好梦软软的。',
+  '愿你平平安安，每天都有小惊喜。',
+  '愿健康和好运陪你过圣诞！',
+  '送你一颗星，愿你欢欢喜喜！'
 ];
 
 export function createCatGreeting(reduced) {
-  const button = document.getElementById('cats-button');
+  const buttons = document.querySelectorAll('.cat-target');
   const speech = document.getElementById('cats-speech');
   const sparks = document.getElementById('cats-sparks');
-  const art = button.querySelector('.cats-art');
-  let lastGreeting = -1;
+  const art = document.querySelector('.cats-art');
   let timer;
 
   function reset() {
@@ -19,19 +19,15 @@ export function createCatGreeting(reduced) {
     speech.hidden = true;
     speech.textContent = '';
     sparks.replaceChildren();
-    button.classList.remove('cat-hop');
-    lastGreeting = -1;
+    art.classList.remove('cat-hop');
   }
 
   art.addEventListener('animationend', event => {
-    if (event.animationName === 'cat-hop') button.classList.remove('cat-hop');
+    if (event.animationName === 'cat-hop') art.classList.remove('cat-hop');
   });
 
-  function greet() {
-    const choices = greetings.filter((_, index) => index !== lastGreeting);
-    const greeting = choices[Math.floor(Math.random() * choices.length)];
-    lastGreeting = greetings.indexOf(greeting);
-    speech.textContent = greeting;
+  function greet(button) {
+    speech.textContent = `${button.getAttribute('aria-label')} · ${greetings[Number(button.dataset.cat)]}`;
     speech.hidden = false;
     clearTimeout(timer);
     timer = setTimeout(() => { speech.hidden = true; }, 4400);
@@ -41,9 +37,9 @@ export function createCatGreeting(reduced) {
   function celebrate() {
     if (reduced.matches) return;
 
-    button.classList.remove('cat-hop');
+    art.classList.remove('cat-hop');
     void art.offsetWidth;
-    button.classList.add('cat-hop');
+    art.classList.add('cat-hop');
     sparks.replaceChildren();
     const count = matchMedia('(max-width: 650px)').matches ? 4 : 6;
     for (let i = 0; i < count; i++) {
@@ -58,6 +54,6 @@ export function createCatGreeting(reduced) {
     }
   }
 
-  button.addEventListener('click', greet);
+  for (const button of buttons) button.addEventListener('click', () => greet(button));
   return { reset, celebrate };
 }

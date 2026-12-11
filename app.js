@@ -36,63 +36,14 @@ function sprinkle(container, count, snowfall) {
 sprinkle(document.querySelector('.sky'), compact ? 55 : 105, false);
 sprinkle(snow, compact ? 25 : 43, true);
 
-const poster = document.querySelector('.tree-poster');
-const litPoster = document.querySelector('.tree-poster-lit');
-const catImage = get('cats-button').querySelector('img');
-const loadingMessage = get('stage-loading');
-
-function imageReady(image) {
-  const loaded = image.complete ? Promise.resolve(Boolean(image.naturalWidth)) : new Promise(resolve => {
-    image.addEventListener('load', () => resolve(true), { once: true });
-    image.addEventListener('error', () => resolve(false), { once: true });
-  });
-  return loaded.then(async ok => {
-    if (ok && image.decode) {
-      try { await image.decode(); } catch { return Boolean(image.naturalWidth); }
-    }
-    return ok;
-  });
-}
-
-async function loadSceneImage(image) {
-  if (await imageReady(image)) return true;
-  image.src = image.dataset.fallback;
-  return imageReady(image);
-}
-
-let catsReady = false;
-let posterReady = false;
-let rendererReady = false;
-let catsFinished = false;
-let posterFinished = false;
-let rendererFinished = false;
-
-function revealScene() {
-  const treeReady = posterReady || rendererReady;
-  const treeFailed = posterFinished && rendererFinished && !treeReady;
-  if (!catsFinished || (!treeReady && !treeFailed)) return;
-  get('cats-scene').hidden = !catsReady;
-  stage.classList.remove('is-loading');
-  stage.setAttribute('aria-busy', 'false');
-  loadingMessage.hidden = catsReady && treeReady;
-  if (!loadingMessage.hidden) {
-    loadingMessage.textContent = treeFailed ? '圣诞树暂时未载入' : '小猫暂时未载入';
+// Each image owns its fallback. A slow or failed request cannot hide the scene.
+for (const image of document.querySelectorAll('img[data-fallback]')) {
+  function fallback() {
+    image.src = image.dataset.fallback;
   }
+  if (image.complete && !image.naturalWidth) fallback();
+  else image.addEventListener('error', fallback, { once: true });
 }
-
-loadSceneImage(litPoster).then(ready => { litPoster.hidden = !ready; });
-
-loadSceneImage(catImage).then(ready => {
-  catsReady = ready;
-  catsFinished = true;
-  revealScene();
-});
-loadSceneImage(poster).then(ready => {
-  posterReady = ready;
-  posterFinished = true;
-  poster.hidden = !ready;
-  revealScene();
-});
 
 function setLights(enabled) {
   lightsOn = enabled;
@@ -222,10 +173,7 @@ function startMagic() {
 get('magic-launch').addEventListener('click', startMagic);
 
 function setSceneUnavailable(unavailable) {
-  rendererReady = !unavailable;
-  rendererFinished = true;
   stage.classList.toggle('is-live', !unavailable);
-  revealScene();
 }
 
 try {
